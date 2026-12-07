@@ -1,0 +1,54 @@
+CLOUD PRESENCE — ORIGINAL ENGINE EDITION
+
+This is a one-time build installer for macOS, not a precompiled Mac binary.
+It packages the exact upstream v3.3.5 GeForce NOW Rich Presence engine
+that worked from the user's command line, rather than implementing a new
+Discord RPC client. The installed app has a simple menu-bar UI.
+
+INSTALL
+1. Quit Cloud Presence v0.3 and any old GeForce NOW Rich Presence Python
+   script. Remove the old .command from Login Items if it remains.
+2. Extract this ZIP and double-click Install.command. No commands to type.
+   It downloads the pinned source and dependencies and builds on your Mac.
+   Internet, Python 3.12, and Apple's Command Line Tools are needed once.
+3. Wait for "Installed successfully." It can take a few minutes.
+   The installer backs up your previous Cloud Presence app and installs
+   the new one in your user Applications folder. It is locally ad-hoc signed.
+4. Open Cloud Presence from Applications or Spotlight. It runs in the
+   menu bar, with no separate Python process or Terminal window required.
+5. Add Cloud Presence.app to System Settings > General > Login Items &
+   Extensions > Open at Login, if desired. Remove and re-add an old entry
+   if needed; the edition now uses a different bundle identifier.
+6. Open Discord and play a game in GeForce NOW. If macOS asks for access
+   to window titles through System Events, that is for detecting the game.
+   The original detector also has a local-log fallback.
+7. If it does not work, choose Open log from the menu and share only the
+   last relevant lines, redacting any personal paths if you wish.
+
+WHAT CHANGED
+- Original v3.3.5 detection, game database, pypresence connection, game ID,
+  artwork, update timing and timestamps are retained.
+- Both promotional buttons are removed from the upstream RPC payload.
+- No Steam credentials, fake executable, forced-game/quest UI or updater.
+- The menu-bar shell is intentionally minimal; the original engine is used.
+- No lobby status is published by this edition.
+- No separate Python interpreter is needed after installation; a Python
+  runtime is embedded inside the frozen application, as is standard for
+  PyInstaller. The app itself must remain running to publish presence.
+- An external GeForce NOW activity or Discord display policy is outside
+  our app's control, so its appearance cannot be guaranteed.
+- This project is independent and is not an official NVIDIA/Discord app.
+
+VALIDATION
+The button-removal patch was tested against the actual v3.3.5 source and
+verified that artwork and timestamp keys remain. Python source and shell
+syntax were checked. The macOS binary must be built on a Mac and its live
+Discord behavior has not been tested here.
+
+SOURCES
+https://github.com/KarmaDevz/GeForce-NOW-Rich-Presence/tree/v3.3.5
+https://github.com/KarmaDevz/GeForce-NOW-Rich-Presence/blob/v3.3.5/src/core/presence_manager.py
+https://github.com/qwertyquerty/pypresence
+https://pyinstaller.org/en/stable/operating-mode.html
+
+Original work copyright (c) 2026 KarmaDevz; see UPSTREAM-LICENSE.txt.

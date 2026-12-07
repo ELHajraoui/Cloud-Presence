@@ -1,0 +1,2 @@
+5c9149c5e878887376c461d6fd002dfb697c69838a3f2affb14c3694438a2d2f  CloudPresenceMac-Original.zip
+c718e12d3ae4fa8bb6c390e1a5b805a8e1cf58e519ccd98cf6782563fb77fb3d  CloudPresenceWindows.zip
