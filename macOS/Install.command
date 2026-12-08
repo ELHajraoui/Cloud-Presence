@@ -2,7 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 here="$PWD"
-echo "Cloud Presence — v3.3.5 engine — IPC worker v2 + optional GeForce NOW isolation"
+echo "Cloud Presence — v3.3.5 engine — IPC worker v2 + GeForce NOW launch v3 (no sandbox)"
 if [[ "$(uname -s)" != Darwin ]]; then echo "This installer is for macOS."; exit 1; fi
 if [[ "$(uname -m)" != x86_64 && "$(uname -m)" != arm64 ]]; then echo "Unsupported Mac architecture."; exit 1; fi
 if pgrep -x CloudPresence >/dev/null 2>&1 || pgrep -x CloudPresenceOriginal >/dev/null 2>&1; then
@@ -51,8 +51,7 @@ plist="$app/Contents/Info.plist"
 /usr/libexec/PlistBuddy -c 'Add :CFBundleDisplayName string Cloud Presence' "$plist" || /usr/libexec/PlistBuddy -c 'Set :CFBundleDisplayName Cloud Presence' "$plist"
 /usr/libexec/PlistBuddy -c 'Add :LSUIElement bool true' "$plist" || /usr/libexec/PlistBuddy -c 'Set :LSUIElement true' "$plist"
 /usr/libexec/PlistBuddy -c 'Add :NSAppleEventsUsageDescription string Read the GeForce NOW window title to detect your current game.' "$plist" || true
-# TCC attributes microphone requests by directly launched GeForce NOW to
-# the responsible application, Cloud Presence. Declare the purpose before signing.
+# Retain the microphone usage declaration for legacy launch compatibility.
 /usr/libexec/PlistBuddy -c 'Add :NSMicrophoneUsageDescription string GeForce NOW may request your microphone for in-game voice chat when launched through Cloud Presence. Cloud Presence does not record audio.' "$plist" || /usr/libexec/PlistBuddy -c 'Set :NSMicrophoneUsageDescription GeForce NOW may request your microphone for in-game voice chat when launched through Cloud Presence. Cloud Presence does not record audio.' "$plist"
 codesign --force --sign - "$app"
 codesign --verify --deep --strict "$app"

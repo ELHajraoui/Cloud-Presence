@@ -25,16 +25,17 @@ INSTALL
 7. If it does not work, choose Open log from the menu and share only the
    last relevant lines, redacting any personal paths if you wish.
 
-OPTIONAL NATIVE DISCORD ACTIVITY ISOLATION (EXPERIMENTAL)
-If the built-in NVIDIA activity still appears despite disabling registered
-game detection, keep Discord open and quit GeForce NOW once (Command-Q).
-In Cloud Presence, select "Launch GeForce NOW — hide native Discord activity
-(experimental)". The launcher verifies a narrow local socket deny rule before
-running the original app. It never changes or closes Discord, and never
-modifies GeForce NOW. Use the menu for future GeForce NOW launches; there is
-no need to relaunch it for game changes. Normal launching remains available
-if isolation is incompatible. The legacy macOS sandbox-exec utility and
-actual GeForce NOW helper inheritance must be validated on your Mac.
+GEFORCE NOW LAUNCH V3 (NO SANDBOX)
+Quit GeForce NOW once (Command-Q), leave Discord and Cloud Presence open,
+and select "Launch GeForce NOW — hide native Discord activity".
+The app uses the user-tested macOS open --env command to give NVIDIA a fresh
+private XDG_RUNTIME_DIR for Discord socket discovery. It does not sandbox
+the client, modify apps or change the global environment. If needed, use
+"Launch GeForce NOW normally" instead. The new launcher ignores zombies and
+persistent helpers; active main/streaming processes still block a duplicate
+redirected launch. No need to relaunch Discord or republish on game switches.
+The manual command worked on the user's Mac; this integrated build still
+requires live validation. IPC redirection is not an enforced security boundary.
 
 WHAT CHANGED
 - IPC worker v2: skip stale/refused Discord sockets, validate acknowledgements,
@@ -77,7 +78,6 @@ microphone access; macOS may ask whether to permit the GeForce NOW voice
 chat request. Discord and GeForce NOW's app bundle are not modified.
 New installations contain the usage declaration automatically.
 
-STALE-PROCESS LAUNCH FIX (isolation v2)
-Exited/zombie processes are ignored. Any live blocker is shown by name and PID.
-Install.command is required once to update the frozen program; the microphone
-repair alone does not install the code change. Leave Discord open.
+UPDATING FROM AN OLDER BUILD
+Run Install.command once to replace the old sandbox launcher. The microphone
+repair alone does not install this code change. Leave Discord open.

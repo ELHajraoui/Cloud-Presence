@@ -10,6 +10,6 @@ correlated acknowledgements, closed pipes, and actual helper process IDs and cle
 The real local socket tests skip if the environment blocks AF_UNIX.
 Live macOS/Discord validation is still required.
 
-The six isolation unit tests also cover path-limited policy generation, preflight
-success and refusal, and prevention of launching over a running GeForce NOW.
-They do not establish macOS sandbox compatibility.
+The six launcher regression tests cover the exact LaunchServices command,
+environment scoping, stale processes, duplicate-launch guards, failure cleanup,
+and the normal fallback. Integrated Mac testing remains necessary.

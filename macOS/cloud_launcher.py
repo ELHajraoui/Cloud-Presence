@@ -14,10 +14,6 @@ if len(sys.argv) == 3 and sys.argv[1] == "--rpc-worker":
     from cloud_rpc import worker_main
     sys.exit(worker_main(sys.argv[2]))
 
-if len(sys.argv) == 3 and sys.argv[1] == "--discord-isolation-probe":
-    from gfn_isolation import probe
-    sys.exit(probe(sys.argv[2]))
-
 from PyQt5.QtCore import QLockFile, QTimer, Qt, QUrl
 from PyQt5.QtGui import QColor, QDesktopServices, QIcon, QPainter, QPixmap
 from PyQt5.QtWidgets import QApplication, QMenu, QMessageBox, QSystemTrayIcon
@@ -110,40 +106,23 @@ def main():
     status = menu.addAction("Waiting for a GeForce NOW game")
     status.setEnabled(False)
     menu.addSeparator()
-    from gfn_isolation import launch_isolated
-    isolation = menu.addAction("Launch GeForce NOW — hide native Discord activity (experimental)")
-    isolated_child = None
+    from gfn_isolation import launch_isolated, launch_normal
+    isolation = menu.addAction("Launch GeForce NOW — hide native Discord activity")
     def launch_private_gfn():
-        nonlocal isolated_child
         try:
-            # Reap an exited child before scanning the process table.
-            if isolated_child is not None and isolated_child.poll() is not None:
-                isolated_child = None
-            isolated_child = launch_isolated(logger)
-            tray.showMessage("Cloud Presence", "GeForce NOW isolation requested. Discord stays open.")
-            launched = isolated_child
-            def check_launch():
-                if launched is not isolated_child:
-                    return
-                code = launched.poll()
-                if code not in (None, 0):
-                    logger.warning("Isolated GeForce NOW launch exited: %s", code)
-                    QMessageBox.warning(None, "GeForce NOW isolation",
-                        "GeForce NOW exited during the isolated launch. You can open the original app normally.")
-            QTimer.singleShot(3000, check_launch)
-            def reap_child():
-                nonlocal isolated_child
-                if launched is not isolated_child:
-                    return
-                if launched.poll() is None:
-                    QTimer.singleShot(5000, reap_child)
-                else:
-                    isolated_child = None
-            QTimer.singleShot(5000, reap_child)
+            launch_isolated(logger)
+            tray.showMessage("Cloud Presence", "GeForce NOW launch requested. Discord stays open.")
         except Exception as exc:
-            logger.warning("GeForce NOW isolation not applied: %s", exc)
-            QMessageBox.warning(None, "GeForce NOW isolation", str(exc))
+            logger.warning("GeForce NOW private launch failed: %s", exc)
+            QMessageBox.warning(None, "GeForce NOW launch", str(exc))
+    def launch_regular_gfn():
+        try:
+            launch_normal(logger)
+        except Exception as exc:
+            logger.warning("GeForce NOW normal launch failed: %s", exc)
+            QMessageBox.warning(None, "GeForce NOW launch", str(exc))
     isolation.triggered.connect(launch_private_gfn)
+    menu.addAction("Launch GeForce NOW normally", launch_regular_gfn)
     menu.addSeparator()
     menu.addAction("Open log", lambda: QDesktopServices.openUrl(QUrl.fromLocalFile(str(utils.LOG_FILE))))
     menu.addAction("Quit Cloud Presence", app.quit)
@@ -166,7 +145,7 @@ def main():
     app.aboutToQuit.connect(lock.unlock)
     manager.start_monitoring()
     QTimer.singleShot(1000, manager.check_presence)
-    logger.info("Cloud Presence Original started; engine v3.3.5; IPC worker v2; optional GeForce NOW isolation v2; promotional buttons disabled.")
+    logger.info("Cloud Presence Original started; engine v3.3.5; IPC worker v2; GeForce NOW LaunchServices redirection v3 (no sandbox); promotional buttons disabled.")
     return app.exec_()
 
 if __name__ == "__main__":

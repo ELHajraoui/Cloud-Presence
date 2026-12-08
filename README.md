@@ -8,7 +8,7 @@ Cloud Presence packages the original GeForce NOW Rich Presence v3.3.5 engine int
 
 | Edition | Installer archive | Build requirements | Status |
 | --- | --- | --- | --- |
-| macOS | [CloudPresenceMac-Original.zip](downloads/CloudPresenceMac-Original.zip) | Intel or Apple Silicon Mac, Python 3.12, Apple Command Line Tools | IPC worker v2 + experimental GeForce NOW isolation; live Mac testing pending |
+| macOS | [CloudPresenceMac-Original.zip](downloads/CloudPresenceMac-Original.zip) | Intel or Apple Silicon Mac, Python 3.12, Apple Command Line Tools | IPC worker v2 + environment-based launch v3; manual method confirmed by user |
 | Windows | [CloudPresenceWindows.zip](downloads/CloudPresenceWindows.zip) | Windows 10/11 x64, Python 3.12 | Source/package validated; live Windows testing pending |
 
 These are **source-build installers**, not already compiled binaries. Internet access is required for the one-time build. After installation, the packaged application includes its Python runtime; no separate Python process or command-line window is needed during normal use.
@@ -26,31 +26,31 @@ now adds this usage declaration before signing. Existing installations can run
 up and re-signs Cloud Presence, without granting microphone access or changing
 Discord or NVIDIA. Actual isolated streaming still requires live validation.
 
-## GeForce NOW stale-process fix (isolation v2)
+## GeForce NOW launch v3 (no sandbox)
 
-Exited or zombie processes no longer prevent an isolated launch. Cloud Presence
-reaps its launched child when it exits; if a live process still blocks launch,
-the warning and log identify its name and PID. Update once with Install.command.
-The microphone repair alone does not install this code change.
+The previous sandbox launcher caused NVIDIA startup errors on macOS 15.
+It has been replaced with the standard macOS LaunchServices command using
+a fresh private runtime directory for Discord IPC discovery:
 
-## Optional macOS native-activity isolation
+```sh
+rpcdir=$(mktemp -d /tmp/cloudpresence-rpc.XXXXXX) && /usr/bin/open --env "XDG_RUNTIME_DIR=$rpcdir" "/Applications/GeForceNOW.app"
+```
 
-If GeForce NOW continues creating its own Discord activity even after disabling
-registered-game detection, quit GeForce NOW once, leave Discord open, and select
-**Launch GeForce NOW — hide native Discord activity (experimental)** from the
-Cloud Presence menu. The launcher uses the legacy macOS sandbox-exec utility
-to deny outbound connections only to the existing and numbered local Discord
-IPC socket paths. It verifies that a live Discord socket is reachable normally
-but blocked under the policy before launching. No administrator privileges,
-app bundle edits, system-wide network restrictions, or Discord restarts are
-needed. This is experimental: child-process inheritance, app startup, actual
-NVIDIA activity suppression, and streaming on macOS remain to be verified.
-If it fails, quit GeForce NOW and open the original app normally. The normal
-launch is unaffected. Keep using the isolated menu launch whenever starting
-a new GeForce NOW app session, not for individual game switches.
+The user confirmed that this manual command worked on their Mac. The menu
+now uses the same method, with **Launch GeForce NOW normally** as a fallback.
+Only the launched GeForce NOW receives the override; Cloud Presence and
+Discord keep their original environment. No sandbox, system settings,
+app modifications, or administrator rights are required. Quit GeForce NOW
+once before using the redirected launch; Discord stays open. Switch games
+normally within GeForce NOW. The launcher ignores zombie processes and
+does not mistake persistent background helpers for an active game session.
+This method relies on the client's IPC discovery implementation; it is
+not an enforced security boundary. Integrated app launch still needs live
+validation after installing the update.
 
-Eight isolation unit tests passed. All fifteen available tests pass;
-two real Unix socket tests are skipped due to restrictions in the test environment.
+[Discord RPC documentation](https://discord.com/developers/docs/topics/rpc)
+
+Thirteen tests pass; two real Unix socket tests are skipped in the test environment.
 
 ## Installation
 
