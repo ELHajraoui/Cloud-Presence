@@ -3,10 +3,9 @@ import ast
 from pathlib import Path
 import sys
 
-# Keep the synchronous pypresence client, but own its asyncio loop on the
-# Qt timer thread. Never share the connection with a background thread.
+# Each game gets a new actual helper process, with its own Discord activity PID.
 CONNECT = '''    def _connect_rpc(self, client_id: Optional[str] = None):
-        import asyncio
+        from cloud_rpc import WorkerRPC
         client_id = str(client_id or self.client_id)
         if client_id == "1095416975028650046" and self.config_manager:
             if not self.config_manager.get_setting("show_lobby_status", True):
@@ -14,43 +13,17 @@ CONNECT = '''    def _connect_rpc(self, client_id: Optional[str] = None):
         if self.rpc is not None and self._connected_client_id == client_id:
             return
         self._disconnect_cloud_rpc()
-        loop = asyncio.new_event_loop()
-        rpc = None
+        rpc = WorkerRPC(client_id)
         try:
-            rpc = Presence(client_id, loop=loop, connection_timeout=2,
-                           response_timeout=2)
-            # connect() may replace the explicitly created loop. Run its
-            # handshake directly, with a timeout on the entire exchange.
-            loop.run_until_complete(asyncio.wait_for(rpc.handshake(), 3))
+            rpc.connect()
             self.rpc = rpc
             self._connected_client_id = client_id
             logger.info("Connected to Discord RPC: %s", client_id)
         except Exception as exc:
             logger.debug("Discord unavailable; will retry: %s", exc)
-            self._close_cloud_transport(rpc, loop)
+            rpc.close()
         finally:
             self._is_connecting = False
-
-    @staticmethod
-    def _close_cloud_transport(rpc, loop):
-        import asyncio
-        try:
-            if rpc is not None:
-                writer = getattr(rpc, "sock_writer", None)
-                if writer is not None:
-                    writer.close()
-                    if not loop.is_closed():
-                        try:
-                            loop.run_until_complete(
-                                asyncio.wait_for(writer.wait_closed(), 0.5))
-                        except Exception:
-                            pass
-        except Exception:
-            pass
-        finally:
-            if not loop.is_closed():
-                loop.close()
-            asyncio.set_event_loop(None)
 
     def _disconnect_cloud_rpc(self, clear=True):
         rpc = self.rpc
@@ -63,7 +36,7 @@ CONNECT = '''    def _connect_rpc(self, client_id: Optional[str] = None):
                 rpc.clear()
             except Exception as exc:
                 logger.debug("Discord activity clear failed: %s", exc)
-        self._close_cloud_transport(rpc, rpc.loop)
+        rpc.close()
 '''
 
 CLOSE = '''    def close(self):
@@ -134,6 +107,9 @@ def patch(path):
             self._disconnect_cloud_rpc(clear=False)
 
 """ + source[end:]
+    source = replace_once(source, '        current_connected_id = getattr(self, "_connected_client_id", None)\n',
+        '        if game_changed and self.rpc is not None:\n            self._disconnect_cloud_rpc()\n'
+        '        current_connected_id = getattr(self, "_connected_client_id", None)\n')
     # Make an unexpected detector/update exception release stale connections,
     # rather than repeatedly trying to clear a broken socket.
     start = source.index("    def check_presence(")

@@ -9,6 +9,11 @@ from logging.handlers import RotatingFileHandler
 from pathlib import Path
 from types import SimpleNamespace
 
+# The helper must enter before importing Qt or acquiring the menu-bar lock.
+if len(sys.argv) == 3 and sys.argv[1] == "--rpc-worker":
+    from cloud_rpc import worker_main
+    sys.exit(worker_main(sys.argv[2]))
+
 from PyQt5.QtCore import QLockFile, QTimer, Qt, QUrl
 from PyQt5.QtGui import QColor, QDesktopServices, QIcon, QPainter, QPixmap
 from PyQt5.QtWidgets import QApplication, QMenu, QMessageBox, QSystemTrayIcon
@@ -122,7 +127,7 @@ def main():
     app.aboutToQuit.connect(lock.unlock)
     manager.start_monitoring()
     QTimer.singleShot(1000, manager.check_presence)
-    logger.info("Cloud Presence Original started; engine v3.3.5; Discord reconnect fix; promotional buttons disabled.")
+    logger.info("Cloud Presence Original started; engine v3.3.5; IPC worker v2; promotional buttons disabled.")
     return app.exec_()
 
 if __name__ == "__main__":

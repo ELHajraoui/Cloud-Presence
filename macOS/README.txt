@@ -2,8 +2,8 @@ CLOUD PRESENCE — ORIGINAL ENGINE EDITION
 
 This is a one-time build installer for macOS, not a precompiled Mac binary.
 It packages the exact upstream v3.3.5 GeForce NOW Rich Presence engine
-that worked from the user's command line, rather than implementing a new
-Discord RPC client. The installed app has a simple menu-bar UI.
+that worked from the user's command line, with a dedicated local Discord
+IPC transport. The installed app has a simple menu-bar UI.
 
 INSTALL
 1. Quit Cloud Presence v0.3 and any old GeForce NOW Rich Presence Python
@@ -26,9 +26,9 @@ INSTALL
    last relevant lines, redacting any personal paths if you wish.
 
 WHAT CHANGED
-- Discord reconnect fix: one RPC owner thread, clean activity/transport
-  teardown on game changes, bounded handshake, and automatic retry after
-  connection failures. Discord can remain open while switching games.
+- IPC worker v2: skip stale/refused Discord sockets, validate acknowledgements,
+  use a fresh real helper PID on game changes, and retry a closed pipe.
+  Discord is never restarted, modified or terminated by Cloud Presence.
 - Original v3.3.5 detection, game database, game ID,
   artwork, update timing and timestamps are retained.
 - Both promotional buttons are removed from the upstream RPC payload.
@@ -44,14 +44,15 @@ WHAT CHANGED
 
 VALIDATION
 The reconnect and button-removal patches were tested against actual v3.3.5
-source. Five regression tests and one simulated IPC integration test using
-pypresence 4.6.2 passed. Python source and shell syntax were checked.
+source. Seven tests passed, including simulated socket fallback and real worker
+subprocess lifecycle. Two Unix socket integration tests were skipped in
+the restricted test environment. Python and shell syntax were checked.
 The macOS binary must be built on a Mac; live Discord testing is pending.
 
 SOURCES
 https://github.com/KarmaDevz/GeForce-NOW-Rich-Presence/tree/v3.3.5
 https://github.com/KarmaDevz/GeForce-NOW-Rich-Presence/blob/v3.3.5/src/core/presence_manager.py
-https://github.com/qwertyquerty/pypresence
+https://github.com/discord/discord-rpc/blob/master/documentation/hard-mode.md
 https://pyinstaller.org/en/stable/operating-mode.html
 
 Original work copyright (c) 2026 KarmaDevz; see UPSTREAM-LICENSE.txt.

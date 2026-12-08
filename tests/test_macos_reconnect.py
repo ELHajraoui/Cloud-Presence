@@ -1,17 +1,21 @@
 """Run against patched upstream with fake Discord transport; no desktop needed."""
 import ast
-import asyncio
 import logging
 import os
+import sys
+from unittest.mock import patch
 from pathlib import Path
 import time
 from typing import Optional
 import unittest
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "macOS"))
+import cloud_rpc
+
 SOURCE = Path(os.environ.get("CLOUD_PRESENCE_UPSTREAM", str(Path(__file__).resolve().parents[1] / "upstream"))) / "src/core/presence_manager.py"
 tree = ast.parse(SOURCE.read_text())
 original = next(n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == "PresenceManager")
-names = {"_connect_rpc", "_close_cloud_transport", "_disconnect_cloud_rpc",
+names = {"_connect_rpc", "_disconnect_cloud_rpc",
          "update_presence", "close", "is_same_game"}
 node = ast.ClassDef(name="Manager", bases=[], keywords=[],
                     body=[n for n in original.body if isinstance(n, ast.FunctionDef)
@@ -20,26 +24,24 @@ module = ast.fix_missing_locations(ast.Module(body=[node], type_ignores=[]))
 events = []
 online = True
 fail_update = False
-class Writer:
-    def __init__(self, owner): self.owner = owner
-    def close(self): events.append(("close", self.owner.client))
-    async def wait_closed(self): pass
 class FakeRPC:
-    def __init__(self, client, loop, **kw):
+    def __init__(self, client):
         self.client = client
-        self.loop = loop
-        self.sock_writer = Writer(self)
-    async def handshake(self):
+        self.closed = False
+    def connect(self):
         if not online: raise OSError("Discord not running")
         events.append(("connect", self.client))
     def update(self, **kw):
-        assert not self.loop.is_closed()
-        if fail_update: raise RuntimeError("Event loop is closed")
+        assert not self.closed
+        if fail_update: raise RuntimeError("Pipe closed")
         events.append(("update", self.client, kw))
     def clear(self):
-        assert not self.loop.is_closed()
+        assert not self.closed
         events.append(("clear", self.client))
-ns = dict(Presence=FakeRPC, logger=logging.getLogger("test"), Optional=Optional,
+    def close(self):
+        self.closed = True
+        events.append(("close", self.client))
+ns = dict(logger=logging.getLogger("test"), Optional=Optional,
           time=time)
 exec(compile(module, str(SOURCE), "exec"), ns)
 class Manager(ns["Manager"]):
@@ -66,6 +68,9 @@ class Tests(unittest.TestCase):
         global online, fail_update
         online, fail_update = True, False
         events.clear()
+        self.patcher = patch.object(cloud_rpc, "WorkerRPC", FakeRPC)
+        self.patcher.start()
+        self.addCleanup(self.patcher.stop)
         self.m = Manager()
     def tearDown(self): self.m.close()
     def test_discord_open_first_and_switch(self):
@@ -76,7 +81,7 @@ class Tests(unittest.TestCase):
         self.assertIs(self.m.rpc, old)
         self.assertEqual(start, self.m.current_game_start_time)
         self.m.update_presence(B)
-        self.assertTrue(old.loop.is_closed())
+        self.assertTrue(old.closed)
         self.assertEqual(self.m._connected_client_id, "222")
         self.assertEqual([e[:2] for e in events], [
             ("connect","111"), ("update","111"), ("update","111"),
@@ -107,7 +112,7 @@ class Tests(unittest.TestCase):
         fail_update = True
         self.m.update_presence(A)
         self.assertIsNone(self.m.rpc)
-        self.assertTrue(old.loop.is_closed())
+        self.assertTrue(old.closed)
         fail_update = False
         self.m.update_presence(A)
         self.assertEqual(start, self.m.current_game_start_time)
