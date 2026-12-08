@@ -67,3 +67,12 @@ https://github.com/discord/discord-rpc/blob/master/documentation/hard-mode.md
 https://pyinstaller.org/en/stable/operating-mode.html
 
 Original work copyright (c) 2026 KarmaDevz; see UPSTREAM-LICENSE.txt.
+
+MICROPHONE PRIVACY REPAIR (macOS 15)
+If an isolated launch crashed with termination namespace TCC, missing
+NSMicrophoneUsageDescription, run RepairMicrophone.command after quitting
+Cloud Presence. The repair backs up and re-signs only Cloud Presence, adds
+the required usage description, and relaunches it. It does not grant
+microphone access; macOS may ask whether to permit the GeForce NOW voice
+chat request. Discord and GeForce NOW's app bundle are not modified.
+New installations contain the usage declaration automatically.

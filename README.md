@@ -17,6 +17,15 @@ These are **source-build installers**, not already compiled binaries. Internet a
 
 The macOS IPC worker v2 addresses the reported connection-refused and closed-pipe errors. It tries available local Discord sockets, validates the handshake and activity acknowledgement, and creates a fresh real helper PID for each game session. It automatically replaces the helper after disconnection without restarting Discord. Game detection, artwork, timestamps, and the menu-bar interface are unchanged. Seven tests passed (including real subprocess lifecycle and simulated socket fallback, fragmented frames and acknowledgements); two real Unix-socket tests were skipped because the test environment blocks sockets. Live macOS/Discord testing remains necessary. Quit only Cloud Presence before reinstalling; Discord may stay open. Windows is unchanged.
 
+## macOS 15 microphone privacy repair
+
+Two user-provided crash reports show TCC terminating GeForce NOW because the
+responsible app Cloud Presence lacks NSMicrophoneUsageDescription. The installer
+now adds this usage declaration before signing. Existing installations can run
+`RepairMicrophone.command` in the ZIP after quitting Cloud Presence. This backs
+up and re-signs Cloud Presence, without granting microphone access or changing
+Discord or NVIDIA. Actual isolated streaming still requires live validation.
+
 ## Optional macOS native-activity isolation
 
 If GeForce NOW continues creating its own Discord activity even after disabling

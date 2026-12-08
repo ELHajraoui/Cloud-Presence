@@ -51,6 +51,9 @@ plist="$app/Contents/Info.plist"
 /usr/libexec/PlistBuddy -c 'Add :CFBundleDisplayName string Cloud Presence' "$plist" || /usr/libexec/PlistBuddy -c 'Set :CFBundleDisplayName Cloud Presence' "$plist"
 /usr/libexec/PlistBuddy -c 'Add :LSUIElement bool true' "$plist" || /usr/libexec/PlistBuddy -c 'Set :LSUIElement true' "$plist"
 /usr/libexec/PlistBuddy -c 'Add :NSAppleEventsUsageDescription string Read the GeForce NOW window title to detect your current game.' "$plist" || true
+# TCC attributes microphone requests by directly launched GeForce NOW to
+# the responsible application, Cloud Presence. Declare the purpose before signing.
+/usr/libexec/PlistBuddy -c 'Add :NSMicrophoneUsageDescription string GeForce NOW may request your microphone for in-game voice chat when launched through Cloud Presence. Cloud Presence does not record audio.' "$plist" || /usr/libexec/PlistBuddy -c 'Set :NSMicrophoneUsageDescription GeForce NOW may request your microphone for in-game voice chat when launched through Cloud Presence. Cloud Presence does not record audio.' "$plist"
 codesign --force --sign - "$app"
 codesign --verify --deep --strict "$app"
 mkdir -p "$HOME/Applications"
