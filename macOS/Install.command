@@ -2,7 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 here="$PWD"
-echo "Cloud Presence — v3.3.5 engine — IPC worker v2"
+echo "Cloud Presence — v3.3.5 engine — IPC worker v2 + optional GeForce NOW isolation"
 if [[ "$(uname -s)" != Darwin ]]; then echo "This installer is for macOS."; exit 1; fi
 if [[ "$(uname -m)" != x86_64 && "$(uname -m)" != arm64 ]]; then echo "Unsupported Mac architecture."; exit 1; fi
 if pgrep -x CloudPresence >/dev/null 2>&1 || pgrep -x CloudPresenceOriginal >/dev/null 2>&1; then
@@ -33,6 +33,7 @@ cd "$build/source"
 "$python" "$here/patch_upstream.py" "$PWD"
 cp "$here/cloud_launcher.py" cloud_launcher.py
 cp "$here/cloud_rpc.py" cloud_rpc.py
+cp "$here/gfn_isolation.py" gfn_isolation.py
 "$python" -m venv "$build/venv"
 py="$build/venv/bin/python"
 "$py" -m pip install --upgrade pip

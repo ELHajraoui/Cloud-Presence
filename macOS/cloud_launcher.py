@@ -14,6 +14,10 @@ if len(sys.argv) == 3 and sys.argv[1] == "--rpc-worker":
     from cloud_rpc import worker_main
     sys.exit(worker_main(sys.argv[2]))
 
+if len(sys.argv) == 3 and sys.argv[1] == "--discord-isolation-probe":
+    from gfn_isolation import probe
+    sys.exit(probe(sys.argv[2]))
+
 from PyQt5.QtCore import QLockFile, QTimer, Qt, QUrl
 from PyQt5.QtGui import QColor, QDesktopServices, QIcon, QPainter, QPixmap
 from PyQt5.QtWidgets import QApplication, QMenu, QMessageBox, QSystemTrayIcon
@@ -106,6 +110,25 @@ def main():
     status = menu.addAction("Waiting for a GeForce NOW game")
     status.setEnabled(False)
     menu.addSeparator()
+    from gfn_isolation import launch_isolated
+    isolation = menu.addAction("Launch GeForce NOW — hide native Discord activity (experimental)")
+    isolated_child = None
+    def launch_private_gfn():
+        nonlocal isolated_child
+        try:
+            isolated_child = launch_isolated(logger)
+            tray.showMessage("Cloud Presence", "GeForce NOW isolation requested. Discord stays open.")
+            def check_launch():
+                if isolated_child and isolated_child.poll() not in (None, 0):
+                    logger.warning("Isolated GeForce NOW launch exited: %s", isolated_child.returncode)
+                    QMessageBox.warning(None, "GeForce NOW isolation",
+                        "GeForce NOW exited during the isolated launch. You can open the original app normally.")
+            QTimer.singleShot(3000, check_launch)
+        except Exception as exc:
+            logger.warning("GeForce NOW isolation not applied: %s", exc)
+            QMessageBox.warning(None, "GeForce NOW isolation", str(exc))
+    isolation.triggered.connect(launch_private_gfn)
+    menu.addSeparator()
     menu.addAction("Open log", lambda: QDesktopServices.openUrl(QUrl.fromLocalFile(str(utils.LOG_FILE))))
     menu.addAction("Quit Cloud Presence", app.quit)
     tray.setContextMenu(menu)
@@ -127,7 +150,7 @@ def main():
     app.aboutToQuit.connect(lock.unlock)
     manager.start_monitoring()
     QTimer.singleShot(1000, manager.check_presence)
-    logger.info("Cloud Presence Original started; engine v3.3.5; IPC worker v2; promotional buttons disabled.")
+    logger.info("Cloud Presence Original started; engine v3.3.5; IPC worker v2; optional GeForce NOW isolation v1; promotional buttons disabled.")
     return app.exec_()
 
 if __name__ == "__main__":

@@ -25,6 +25,17 @@ INSTALL
 7. If it does not work, choose Open log from the menu and share only the
    last relevant lines, redacting any personal paths if you wish.
 
+OPTIONAL NATIVE DISCORD ACTIVITY ISOLATION (EXPERIMENTAL)
+If the built-in NVIDIA activity still appears despite disabling registered
+game detection, keep Discord open and quit GeForce NOW once (Command-Q).
+In Cloud Presence, select "Launch GeForce NOW — hide native Discord activity
+(experimental)". The launcher verifies a narrow local socket deny rule before
+running the original app. It never changes or closes Discord, and never
+modifies GeForce NOW. Use the menu for future GeForce NOW launches; there is
+no need to relaunch it for game changes. Normal launching remains available
+if isolation is incompatible. The legacy macOS sandbox-exec utility and
+actual GeForce NOW helper inheritance must be validated on your Mac.
+
 WHAT CHANGED
 - IPC worker v2: skip stale/refused Discord sockets, validate acknowledgements,
   use a fresh real helper PID on game changes, and retry a closed pipe.
@@ -44,7 +55,7 @@ WHAT CHANGED
 
 VALIDATION
 The reconnect and button-removal patches were tested against actual v3.3.5
-source. Seven tests passed, including simulated socket fallback and real worker
+source. Thirteen unit and simulated transport tests passed, including simulated socket fallback and real worker
 subprocess lifecycle. Two Unix socket integration tests were skipped in
 the restricted test environment. Python and shell syntax were checked.
 The macOS binary must be built on a Mac; live Discord testing is pending.
