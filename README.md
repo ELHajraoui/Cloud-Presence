@@ -26,6 +26,13 @@ now adds this usage declaration before signing. Existing installations can run
 up and re-signs Cloud Presence, without granting microphone access or changing
 Discord or NVIDIA. Actual isolated streaming still requires live validation.
 
+## GeForce NOW stale-process fix (isolation v2)
+
+Exited or zombie processes no longer prevent an isolated launch. Cloud Presence
+reaps its launched child when it exits; if a live process still blocks launch,
+the warning and log identify its name and PID. Update once with Install.command.
+The microphone repair alone does not install this code change.
+
 ## Optional macOS native-activity isolation
 
 If GeForce NOW continues creating its own Discord activity even after disabling
@@ -42,7 +49,7 @@ If it fails, quit GeForce NOW and open the original app normally. The normal
 launch is unaffected. Keep using the isolated menu launch whenever starting
 a new GeForce NOW app session, not for individual game switches.
 
-Six additional isolation unit tests passed. All thirteen available tests pass;
+Eight isolation unit tests passed. All fifteen available tests pass;
 two real Unix socket tests are skipped due to restrictions in the test environment.
 
 ## Installation

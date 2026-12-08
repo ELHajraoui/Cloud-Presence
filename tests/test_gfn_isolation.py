@@ -36,15 +36,37 @@ class IsolationTests(unittest.TestCase):
             self.assertEqual(gfn.check_profile(paths,gfn.profile_for(paths)),paths)
             self.assertEqual(run.call_count,2)
             self.assertEqual(run.call_args_list[0].args[0][-2:],["--discord-isolation-probe",paths[0]])
+    def test_exited_processes_are_not_blockers(self):
+        import psutil
+        bundle=Path("/Applications/GeForceNOW.app")
+        def proc(pid, name, status, path=None, refreshed=None):
+            p=MagicMock(pid=pid)
+            p.info={"name":name,"exe":path,"status":status}
+            p.status.return_value=refreshed or status
+            return p
+        entries=[
+            proc(10,"GeForceNOW",psutil.STATUS_ZOMBIE),
+            proc(11,"GeForceNOWStreamer",psutil.STATUS_DEAD),
+            proc(12,"GeForceNOW",psutil.STATUS_RUNNING,refreshed=psutil.STATUS_ZOMBIE),
+            proc(13,"Discord",psutil.STATUS_RUNNING),
+            proc(14,"GeForceNOW",psutil.STATUS_SLEEPING),
+            proc(15,"Helper",psutil.STATUS_RUNNING,str(bundle/"Contents/MacOS/Helper")),
+        ]
+        with patch.object(psutil,"process_iter",return_value=entries):
+            self.assertEqual(gfn.gfn_processes(bundle),[(14,"GeForceNOW"),(15,"Helper")])
+    def test_blocker_message_includes_exact_pid(self):
+        with patch.object(gfn,"gfn_processes",return_value=[(42,"GeForceNOW")]):
+            with self.assertRaisesRegex(RuntimeError,"GeForceNOW \(PID 42\)"):
+                gfn.require_stopped(Path("/Applications/GeForceNOW.app"),MagicMock())
     def test_no_launch_if_running(self):
-        with patch.object(gfn.sys,"platform","darwin"),patch.object(gfn,"find_gfn",return_value=Path("/Applications/NVIDIA GeForce NOW.app")),patch.object(gfn,"gfn_running",return_value=True),patch.object(gfn.subprocess,"Popen") as launch:
+        with patch.object(gfn.sys,"platform","darwin"),patch.object(gfn,"find_gfn",return_value=Path("/Applications/NVIDIA GeForce NOW.app")),patch.object(gfn,"gfn_processes",return_value=[(42,"GeForceNOW")]),patch.object(gfn.subprocess,"Popen") as launch:
             with self.assertRaisesRegex(RuntimeError,"Quit GeForce NOW"):
                 gfn.launch_isolated(MagicMock())
             launch.assert_not_called()
     def test_launch_after_verified_profile(self):
         bundle=Path("/Applications/NVIDIA GeForce NOW.app")
         bin=bundle/"Contents/MacOS/GeForceNOW"
-        with patch.object(gfn.sys,"platform","darwin"),patch.object(gfn,"find_gfn",return_value=bundle),patch.object(gfn,"gfn_running",return_value=False),patch.object(gfn,"gfn_executable",return_value=bin),patch.object(gfn,"check_profile",return_value=["/tmp/discord-ipc-0"]) as check,patch.object(gfn.subprocess,"Popen") as launch:
+        with patch.object(gfn.sys,"platform","darwin"),patch.object(gfn,"find_gfn",return_value=bundle),patch.object(gfn,"gfn_processes",return_value=[]),patch.object(gfn,"gfn_executable",return_value=bin),patch.object(gfn,"check_profile",return_value=["/tmp/discord-ipc-0"]) as check,patch.object(gfn.subprocess,"Popen") as launch:
             gfn.launch_isolated(MagicMock())
             check.assert_called_once()
             self.assertEqual(launch.call_args.args[0][0],gfn.SANDBOX)

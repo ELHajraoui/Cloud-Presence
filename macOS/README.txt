@@ -76,3 +76,8 @@ the required usage description, and relaunches it. It does not grant
 microphone access; macOS may ask whether to permit the GeForce NOW voice
 chat request. Discord and GeForce NOW's app bundle are not modified.
 New installations contain the usage declaration automatically.
+
+STALE-PROCESS LAUNCH FIX (isolation v2)
+Exited/zombie processes are ignored. Any live blocker is shown by name and PID.
+Install.command is required once to update the frozen program; the microphone
+repair alone does not install the code change. Leave Discord open.

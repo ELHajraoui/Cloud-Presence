@@ -116,14 +116,30 @@ def main():
     def launch_private_gfn():
         nonlocal isolated_child
         try:
+            # Reap an exited child before scanning the process table.
+            if isolated_child is not None and isolated_child.poll() is not None:
+                isolated_child = None
             isolated_child = launch_isolated(logger)
             tray.showMessage("Cloud Presence", "GeForce NOW isolation requested. Discord stays open.")
+            launched = isolated_child
             def check_launch():
-                if isolated_child and isolated_child.poll() not in (None, 0):
-                    logger.warning("Isolated GeForce NOW launch exited: %s", isolated_child.returncode)
+                if launched is not isolated_child:
+                    return
+                code = launched.poll()
+                if code not in (None, 0):
+                    logger.warning("Isolated GeForce NOW launch exited: %s", code)
                     QMessageBox.warning(None, "GeForce NOW isolation",
                         "GeForce NOW exited during the isolated launch. You can open the original app normally.")
             QTimer.singleShot(3000, check_launch)
+            def reap_child():
+                nonlocal isolated_child
+                if launched is not isolated_child:
+                    return
+                if launched.poll() is None:
+                    QTimer.singleShot(5000, reap_child)
+                else:
+                    isolated_child = None
+            QTimer.singleShot(5000, reap_child)
         except Exception as exc:
             logger.warning("GeForce NOW isolation not applied: %s", exc)
             QMessageBox.warning(None, "GeForce NOW isolation", str(exc))
@@ -150,7 +166,7 @@ def main():
     app.aboutToQuit.connect(lock.unlock)
     manager.start_monitoring()
     QTimer.singleShot(1000, manager.check_presence)
-    logger.info("Cloud Presence Original started; engine v3.3.5; IPC worker v2; optional GeForce NOW isolation v1; promotional buttons disabled.")
+    logger.info("Cloud Presence Original started; engine v3.3.5; IPC worker v2; optional GeForce NOW isolation v2; promotional buttons disabled.")
     return app.exec_()
 
 if __name__ == "__main__":

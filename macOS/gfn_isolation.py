@@ -101,34 +101,50 @@ def gfn_executable(bundle):
         raise RuntimeError("GeForce NOW executable not found.")
     return executable
 
-def gfn_running(bundle):
+def gfn_processes(bundle):
+    """Return live blocker identities; exited/zombie processes cannot use IPC."""
     import psutil
-    for proc in psutil.process_iter(["name", "exe"]):
+    blockers = []
+    for proc in psutil.process_iter(["name", "exe", "status"]):
+        in_bundle, name, info = False, "", {}
         try:
-            name = (proc.info.get("name") or "").lower().replace(" ", "")
-            path = proc.info.get("exe")
-            if path and Path(path).is_relative_to(bundle):
-                return True
-            if name in ("geforcenow", "geforcenowstreamer", "nvidiageforcenow"):
-                return True
-        except (psutil.NoSuchProcess, psutil.AccessDenied, OSError):
+            info = proc.info
+            if info.get("status") in (psutil.STATUS_ZOMBIE, psutil.STATUS_DEAD):
+                continue
+            name = (info.get("name") or "").lower().replace(" ", "")
+            path = info.get("exe")
+            in_bundle = bool(path and Path(path).is_relative_to(bundle))
+            if in_bundle or name in ("geforcenow", "geforcenowstreamer", "nvidiageforcenow"):
+                # Refresh the state: a process may have exited during enumeration.
+                if proc.status() not in (psutil.STATUS_ZOMBIE, psutil.STATUS_DEAD):
+                    blockers.append((proc.pid, info.get("name") or Path(path).name))
+        except psutil.AccessDenied:
+            # If a matching live process cannot be inspected further, fail safely.
+            if in_bundle or name in ("geforcenow", "geforcenowstreamer", "nvidiageforcenow"):
+                blockers.append((proc.pid, info.get("name") or "GeForce NOW"))
+        except (psutil.NoSuchProcess, OSError):
             continue
-    return False
+    return blockers
+
+def require_stopped(bundle, logger):
+    blockers = gfn_processes(bundle)
+    if blockers:
+        detail = ", ".join(f"{name} (PID {pid})" for pid, name in blockers)
+        logger.warning("GeForce NOW launch blocked by live processes: %s", detail)
+        raise RuntimeError("Quit GeForce NOW first (Command-Q), then try again. "
+                           "Leave Discord open.\n\nStill running: " + detail)
 
 def launch_isolated(logger):
     if sys.platform != "darwin":
         raise RuntimeError("GeForce NOW isolation is macOS-only.")
     bundle = find_gfn()
-    if gfn_running(bundle):
-        raise RuntimeError("Quit GeForce NOW first (Command-Q), then try again. "
-                           "Leave Discord open.")
+    require_stopped(bundle, logger)
     executable = gfn_executable(bundle)
     socket_paths = discord_paths()
     profile = profile_for(socket_paths)
     paths = check_profile(socket_paths, profile)
     # If another instance starts during preflight, don't launch it again.
-    if gfn_running(bundle):
-        raise RuntimeError("GeForce NOW is already running. Quit it and retry.")
+    require_stopped(bundle, logger)
     # Launch the original signed app binary directly, so child processes
     # inherit the policy. No changes to its bundle, permissions, or config.
     child = subprocess.Popen([SANDBOX, "-p", profile, str(executable)],
