@@ -26,7 +26,10 @@ INSTALL
    last relevant lines, redacting any personal paths if you wish.
 
 WHAT CHANGED
-- Original v3.3.5 detection, game database, pypresence connection, game ID,
+- Discord reconnect fix: one RPC owner thread, clean activity/transport
+  teardown on game changes, bounded handshake, and automatic retry after
+  connection failures. Discord can remain open while switching games.
+- Original v3.3.5 detection, game database, game ID,
   artwork, update timing and timestamps are retained.
 - Both promotional buttons are removed from the upstream RPC payload.
 - No Steam credentials, fake executable, forced-game/quest UI or updater.
@@ -40,10 +43,10 @@ WHAT CHANGED
 - This project is independent and is not an official NVIDIA/Discord app.
 
 VALIDATION
-The button-removal patch was tested against the actual v3.3.5 source and
-verified that artwork and timestamp keys remain. Python source and shell
-syntax were checked. The macOS binary must be built on a Mac and its live
-Discord behavior has not been tested here.
+The reconnect and button-removal patches were tested against actual v3.3.5
+source. Five regression tests and one simulated IPC integration test using
+pypresence 4.6.2 passed. Python source and shell syntax were checked.
+The macOS binary must be built on a Mac; live Discord testing is pending.
 
 SOURCES
 https://github.com/KarmaDevz/GeForce-NOW-Rich-Presence/tree/v3.3.5

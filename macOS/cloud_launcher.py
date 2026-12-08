@@ -122,7 +122,7 @@ def main():
     app.aboutToQuit.connect(lock.unlock)
     manager.start_monitoring()
     QTimer.singleShot(1000, manager.check_presence)
-    logger.info("Cloud Presence Original started; engine v3.3.5; promotional buttons disabled.")
+    logger.info("Cloud Presence Original started; engine v3.3.5; Discord reconnect fix; promotional buttons disabled.")
     return app.exec_()
 
 if __name__ == "__main__":

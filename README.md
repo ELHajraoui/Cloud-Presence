@@ -8,10 +8,14 @@ Cloud Presence packages the original GeForce NOW Rich Presence v3.3.5 engine int
 
 | Edition | Installer archive | Build requirements | Status |
 | --- | --- | --- | --- |
-| macOS | [CloudPresenceMac-Original.zip](downloads/CloudPresenceMac-Original.zip) | Intel or Apple Silicon Mac, Python 3.12, Apple Command Line Tools | Confirmed working on the owner's Mac |
+| macOS | [CloudPresenceMac-Original.zip](downloads/CloudPresenceMac-Original.zip) | Intel or Apple Silicon Mac, Python 3.12, Apple Command Line Tools | Reconnect update: automated tests passed; live Mac testing pending |
 | Windows | [CloudPresenceWindows.zip](downloads/CloudPresenceWindows.zip) | Windows 10/11 x64, Python 3.12 | Source/package validated; live Windows testing pending |
 
 These are **source-build installers**, not already compiled binaries. Internet access is required for the one-time build. After installation, the packaged application includes its Python runtime; no separate Python process or command-line window is needed during normal use.
+
+## macOS reconnect update
+
+The macOS installer now uses a single-thread-owned Discord RPC connection, clears and closes the previous activity before game switches, and retries automatically on the next ten-second poll after an RPC failure. Game detection, artwork, timestamps, and the menu-bar interface are unchanged. Five regression tests and one simulated IPC integration test with pypresence 4.6.2 passed; a live macOS/Discord test is still needed. Quit only Cloud Presence before reinstalling; Discord may stay open. The Windows installer is unchanged.
 
 ## Installation
 

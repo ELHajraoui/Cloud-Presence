@@ -2,7 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 here="$PWD"
-echo "Cloud Presence — original v3.3.5 engine installer"
+echo "Cloud Presence — v3.3.5 engine — Discord reconnect fix"
 if [[ "$(uname -s)" != Darwin ]]; then echo "This installer is for macOS."; exit 1; fi
 if [[ "$(uname -m)" != x86_64 && "$(uname -m)" != arm64 ]]; then echo "Unsupported Mac architecture."; exit 1; fi
 if pgrep -x CloudPresence >/dev/null 2>&1 || pgrep -x CloudPresenceOriginal >/dev/null 2>&1; then
@@ -35,7 +35,7 @@ cp "$here/cloud_launcher.py" cloud_launcher.py
 "$python" -m venv "$build/venv"
 py="$build/venv/bin/python"
 "$py" -m pip install --upgrade pip
-"$py" -m pip install -r requirements.txt 'pyinstaller>=6.11,<7'
+"$py" -m pip install -r requirements.txt 'pypresence==4.6.2' 'pyinstaller>=6.11,<7'
 # Build on this Mac, for this Mac's architecture. Frozen executable embeds Python.
 "$py" -m PyInstaller --noconfirm --clean --windowed --onedir \
   --name CloudPresenceOriginal --osx-bundle-identifier com.cloudpresence.original \
