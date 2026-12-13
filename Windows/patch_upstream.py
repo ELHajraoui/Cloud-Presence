@@ -1,4 +1,4 @@
-"""Apply the smallest presence-only modification to upstream v3.3.5."""
+"""Patch the pinned upstream engine for the game-only Windows launcher."""
 import ast
 from pathlib import Path
 import sys
@@ -20,10 +20,20 @@ def patch(path):
     end = value.values[idx].end_lineno
     del lines[start:end]
     result = "".join(lines)
+    # Keep original window detection, but hand the cleaned title to our local-first
+    # resolver before upstream starts synchronous Steam calls or duplicate threads.
+    tree = ast.parse(result)
+    detector = next(n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name == "find_active_game")
+    body = next(n for n in detector.body if isinstance(n, ast.Try)).body
+    start = next(n for n in body if isinstance(n, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "appid" for t in n.targets))
+    assert any(isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id == "find_steam_appid_by_name" for n in ast.walk(detector)), "Unexpected upstream detector"
+    lines = result.splitlines(keepends=True)
+    lines[start.lineno-1:body[-1].end_lineno] = ["            return self.resolve_detected_game(clean)\n"]
+    result = "".join(lines)
     # Source is compiled and checked again before building.
     ast.parse(result)
     path.write_text(result, encoding="utf-8")
-    print("Original presence engine: both promotional buttons removed.")
+    print("Original presence engine: promotional buttons removed; local-first game resolver enabled.")
 
 if __name__ == "__main__":
     patch(Path(sys.argv[1]) / "src/core/presence_manager.py")

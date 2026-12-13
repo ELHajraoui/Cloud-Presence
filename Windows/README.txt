@@ -1,6 +1,6 @@
 CLOUD PRESENCE — ORIGINAL ENGINE EDITION FOR WINDOWS
 
-Windows 10/11 x64. Based on the same GeForce NOW Rich Presence v3.3.5
+Windows 10/11 x64. Game resolver v2 (December 2026). Based on the same GeForce NOW Rich Presence v3.3.5
 engine as the working Mac edition.
 
 INSTALL
@@ -23,7 +23,15 @@ INSTALL
 
 WHAT IT DOES
 - Uses original Windows GeForce NOW window detection and pypresence engine.
-- Publishes actual game name, artwork and elapsed time.
+- Publishes actual game name, artwork and elapsed time when a Discord
+  application ID is available.
+- Matches known titles locally, ignoring trademark symbols, punctuation
+  and case; NieR: Automata Game of the YoRHa Edition has a verified
+  offline mapping (Steam AppID 524220, upstream Discord ID).
+- Unknown titles use one background Discord-name/alias lookup at a time.
+  Ambiguous results are not auto-selected, and failed lookups retry with
+  backoff while the game is active. No blocking Steam searches.
+- Existing user data is retained when reinstalling.
 - Omits the two promotional buttons.
 - Does not fetch Steam credentials, launch dummy executables, simulate
   quests or display a lobby activity.
@@ -44,13 +52,15 @@ are preserved. No other applications or files are altered.
 VALIDATION
 The patch was validated against the pinned upstream v3.3.5 source to
 verify its artwork and timestamp remain and the buttons are absent.
-The Python launcher syntax and ZIP contents were checked. This is a
+The Python launcher syntax, ZIP contents and eight game resolver regression tests were checked, including the exact NieR title and repeated failed lookups. This is a
 source-build installer; the Windows executable and live Discord
 integration cannot be tested in the Linux build environment.
 
 REFERENCES
 https://github.com/KarmaDevz/GeForce-NOW-Rich-Presence/tree/v3.3.5
 https://github.com/KarmaDevz/GeForce-NOW-Rich-Presence/blob/v3.3.5/src/core/presence_manager.py
+https://store.steampowered.com/app/524220/NieR_Automata/
+https://github.com/KarmaDevz/GeForce-NOW-Rich-Presence/blob/v3.3.5/config/games_config_merged.json
 https://pyinstaller.org/en/stable/operating-mode.html
 https://support.discord.com/hc/en-us/articles/7931156448919-Activity-Sharing-on-Discord-FAQ
 See UPSTREAM-LICENSE.txt for original work copyright (c) 2026 KarmaDevz.

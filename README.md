@@ -9,13 +9,13 @@ Cloud Presence packages the original GeForce NOW Rich Presence v3.3.5 engine int
 | Edition | Installer archive | Build requirements | Status |
 | --- | --- | --- | --- |
 | macOS | [CloudPresenceMac-Original.zip](downloads/CloudPresenceMac-Original.zip) | Intel or Apple Silicon Mac, Python 3.12, Apple Command Line Tools | IPC worker v2 + environment-based launch v3; manual method confirmed by user |
-| Windows | [CloudPresenceWindows.zip](downloads/CloudPresenceWindows.zip) | Windows 10/11 x64, Python 3.12 | Source/package validated; live Windows testing pending |
+| Windows | [CloudPresenceWindows.zip](downloads/CloudPresenceWindows.zip) | Windows 10/11 x64, Python 3.12 | Game resolver v2 tested; live Windows testing pending |
 
 These are **source-build installers**, not already compiled binaries. Internet access is required for the one-time build. After installation, the packaged application includes its Python runtime; no separate Python process or command-line window is needed during normal use.
 
 ## macOS reconnect update
 
-The macOS IPC worker v2 addresses the reported connection-refused and closed-pipe errors. It tries available local Discord sockets, validates the handshake and activity acknowledgement, and creates a fresh real helper PID for each game session. It automatically replaces the helper after disconnection without restarting Discord. Game detection, artwork, timestamps, and the menu-bar interface are unchanged. Seven tests passed (including real subprocess lifecycle and simulated socket fallback, fragmented frames and acknowledgements); two real Unix-socket tests were skipped because the test environment blocks sockets. Live macOS/Discord testing remains necessary. Quit only Cloud Presence before reinstalling; Discord may stay open. Windows is unchanged.
+The macOS IPC worker v2 addresses the reported connection-refused and closed-pipe errors. It tries available local Discord sockets, validates the handshake and activity acknowledgement, and creates a fresh real helper PID for each game session. It automatically replaces the helper after disconnection without restarting Discord. Game detection, artwork, timestamps, and the menu-bar interface are unchanged. Seven tests passed (including real subprocess lifecycle and simulated socket fallback, fragmented frames and acknowledgements); two real Unix-socket tests were skipped because the test environment blocks sockets. Live macOS/Discord testing remains necessary. Quit only Cloud Presence before reinstalling; Discord may stay open. That macOS-specific change did not affect Windows.
 
 ## macOS 15 microphone privacy repair
 
@@ -66,6 +66,8 @@ Thirteen tests pass; two real Unix socket tests are skipped in the test environm
 [Detailed macOS instructions](macOS/README.txt)
 
 ### Windows
+
+**December 2026 game resolver update:** local-first title normalization fixes the reported NieR: Automata Game of the YoRHa Edition detection failure. Missing Steam IDs no longer block detection; unknown Discord titles use a single background lookup with backoff instead of permanently stopping after two attempts. Ambiguous matches remain unpublished. Existing user data is retained on reinstall. Eight resolver tests passed against the pinned upstream engine; Windows/Discord live validation is pending.
 
 1. Extract the Windows ZIP.
 2. Close any previous Rich Presence app.
