@@ -9,7 +9,8 @@ import time
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 from types import SimpleNamespace
-from game_resolver import GameResolver, match_apps
+from game_resolver import GameResolver, match_apps, title_key
+from cloud_session import CloudSession
 
 from PyQt5.QtCore import QLockFile, QTimer, Qt, QUrl
 from PyQt5.QtGui import QColor, QDesktopServices, QIcon, QPainter, QPixmap
@@ -58,6 +59,11 @@ def main():
             pass
         def resolve_detected_game(self, title):
             return self.resolver.resolve(title)
+        def find_active_game(self):
+            title = self.cloud_session.poll()
+            self.cloud_session_start_time = self.cloud_session.started_at
+            return self.resolver.resolve(title) if title else None
+
         def lookup_discord_game(self, title):
             # Runs in the resolver's single background worker, never in Qt's loop.
             cache = utils.safe_json_load(utils.DISCORD_CACHE_PATH) or {}
@@ -103,6 +109,8 @@ def main():
     manager.resolver = GameResolver(manager.games_map,
                                     lambda games: utils.save_json(games, config / "games_config_merged.json"),
                                     manager.lookup_discord_game)
+    history = data / "session_history.jsonl"
+    manager.cloud_session = CloudSession(history, known=lambda title: title_key(title) in manager.resolver.index)
     # SteamScraper has no URL or cookie; return None without an account request.
     manager.scraper.get_rich_presence = lambda: (None, None)
 
@@ -145,6 +153,13 @@ def main():
             QMessageBox.warning(None, "Cloud Presence", "Could not change startup. See the log.")
         startup.setChecked(startup_link.is_file())
     startup.triggered.connect(set_startup)
+    def open_history():
+        if not history.exists():
+            QMessageBox.information(None, "Local session history", "No completed Cloud Presence sessions recorded yet.")
+        else:
+            if not QDesktopServices.openUrl(QUrl.fromLocalFile(str(history))):
+                QMessageBox.information(None, "Local session history", str(history))
+    menu.addAction("Open local session history", open_history)
     menu.addAction("Open log", lambda: QDesktopServices.openUrl(QUrl.fromLocalFile(str(utils.LOG_FILE))))
     menu.addAction("Quit Cloud Presence", app.quit)
     tray.setContextMenu(menu)
@@ -157,16 +172,19 @@ def main():
             text = "Playing: " + str(game.get("name", "Unknown"))
         elif game:
             text = "Waiting for Discord"
+        elif manager.cloud_session.title:
+            text = "Detected: " + manager.cloud_session.title + " (matching Discord)"
         else:
             text = "Waiting for a GeForce NOW game"
         status.setText(text)
         tray.setToolTip(text)
     manager.presence_updated.connect(update_status)
+    app.aboutToQuit.connect(manager.cloud_session.finish)
     app.aboutToQuit.connect(manager.stop_monitoring)
     app.aboutToQuit.connect(lock.unlock)
     manager.start_monitoring()
     QTimer.singleShot(1000, manager.check_presence)
-    logger.info("Cloud Presence Original started; engine v3.3.5; Windows game resolver v2; promotional buttons disabled.")
+    logger.info("Cloud Presence Original started; engine v3.3.5; Windows game resolver v2; session detector v3; local session journal; promotional buttons disabled.")
     return app.exec_()
 
 if __name__ == "__main__":

@@ -22,7 +22,7 @@ INSTALL
    does not modify NVIDIA DLLs or configuration files.
 
 WHAT IT DOES
-- Uses original Windows GeForce NOW window detection and pypresence engine.
+- Uses all GFN-owned visible windows and the existing pypresence engine.
 - Publishes actual game name, artwork and elapsed time when a Discord
   application ID is available.
 - Matches known titles locally, ignoring trademark symbols, punctuation
@@ -35,7 +35,7 @@ WHAT IT DOES
 - Omits the two promotional buttons.
 - Does not fetch Steam credentials, launch dummy executables, simulate
   quests or display a lobby activity.
-- System tray shows detected game, startup setting, Open log and Quit.
+- System tray shows detected game, startup setting, Open local session history, Open log and Quit.
 - No administrator privileges needed for the app installation itself.
 - App must remain running in the tray while sharing status.
 - A Python runtime is embedded inside the frozen EXE and its dependencies.
@@ -49,7 +49,23 @@ Quit the app, then open Uninstall Cloud Presence from the Start Menu.
 The app and its shortcuts are removed; cache, logs and previous backups
 are preserved. No other applications or files are altered.
 
+SESSION DETECTION V3 — DECEMBER 14, 2026
+- Checks all GeForce NOW game windows instead of selecting the first window.
+- Uses local-first title matching on both platforms. No blocking Steam lookup.
+- Preserves the observed start timestamp while matching the Discord application.
+- Briefly tolerates a missing game window, but ends the session when the lobby
+  is visible or GFN closes. Old NVIDIA log titles are not used.
+- Tray menu: Open local session history. The journal is saved locally and
+  records observed GFN window time (not Discord-verified playtime).
+- Discord Recent Activity and Orb Quest progress are NOT fixed by this update.
+  This app does not emulate local game processes or submit quest progress.
+- Existing settings, app data and the macOS reconnect/microphone fixes remain.
+
 VALIDATION
+The v3 detector has 13 passing platform-independent regression tests and both
+installer patches have been checked against the pinned upstream source.
+Native macOS and Windows gameplay validation is still pending.
+
 The patch was validated against the pinned upstream v3.3.5 source to
 verify its artwork and timestamp remain and the buttons are absent.
 The Python launcher syntax, ZIP contents and eight game resolver regression tests were checked, including the exact NieR title and repeated failed lookups. This is a

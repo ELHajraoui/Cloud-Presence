@@ -13,9 +13,19 @@ Cloud Presence packages the original GeForce NOW Rich Presence v3.3.5 engine int
 
 These are **source-build installers**, not already compiled binaries. Internet access is required for the one-time build. After installation, the packaged application includes its Python runtime; no separate Python process or command-line window is needed during normal use.
 
+## December 14, 2026 — session detector v3 (both platforms)
+
+- Enumerates GeForce NOW-owned windows rather than stopping at the first lobby window.
+- Shares the local-first game resolver on Windows and macOS, including offline NieR matching; no blocking Steam lookup.
+- Retains the observed game start when Discord matching is delayed, and tolerates short window-access interruptions without relying on old launch logs.
+- Adds a local session journal (tray menu: **Open local session history**). It measures observed GeForce NOW window time, not Discord-verified playtime. No data is sent to a new server.
+- Preserves the existing macOS RPC worker and microphone usage declaration.
+
+This update does **not** register remote game executables with Discord, write Discord Recent Activity, or complete Orb Quests. Discord controls those features. Native desktop testing is pending; 13 platform-independent regression tests and both upstream patches passed.
+
 ## macOS reconnect update
 
-The macOS IPC worker v2 addresses the reported connection-refused and closed-pipe errors. It tries available local Discord sockets, validates the handshake and activity acknowledgement, and creates a fresh real helper PID for each game session. It automatically replaces the helper after disconnection without restarting Discord. Game detection, artwork, timestamps, and the menu-bar interface are unchanged. Seven tests passed (including real subprocess lifecycle and simulated socket fallback, fragmented frames and acknowledgements); two real Unix-socket tests were skipped because the test environment blocks sockets. Live macOS/Discord testing remains necessary. Quit only Cloud Presence before reinstalling; Discord may stay open. That macOS-specific change did not affect Windows.
+The macOS IPC worker v2 addresses the reported connection-refused and closed-pipe errors. It tries available local Discord sockets, validates the handshake and activity acknowledgement, and creates a fresh real helper PID for each game session. It automatically replaces the helper after disconnection without restarting Discord. That earlier update preserved the artwork and menu-bar interface. Seven tests passed (including real subprocess lifecycle and simulated socket fallback, fragmented frames and acknowledgements); two real Unix-socket tests were skipped because the test environment blocks sockets. Live macOS/Discord testing remains necessary. Quit only Cloud Presence before reinstalling; Discord may stay open. That macOS-specific change did not affect Windows.
 
 ## macOS 15 microphone privacy repair
 
@@ -106,5 +116,6 @@ Cloud Presence is an independent project, not affiliated with NVIDIA or Discord.
 - Make sure the Discord desktop app is open and activity sharing is enabled.
 - Quit older Rich Presence clients so their activity does not compete.
 - Open the Cloud Presence tray menu and choose **Open log** for diagnostics.
-- On macOS, window-title permissions may be needed; the upstream detector also supports a local-log fallback.
+- On macOS, window-title permissions may be needed; the new detector requires a readable current game window rather than reusing a stale log title.
 - For further details, see the platform-specific readmes or the [Discord activity sharing guide](https://support.discord.com/hc/en-us/articles/7931156448919-Activity-Sharing-on-Discord-FAQ).
+

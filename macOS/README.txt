@@ -21,7 +21,7 @@ INSTALL
    if needed; the edition now uses a different bundle identifier.
 6. Open Discord and play a game in GeForce NOW. If macOS asks for access
    to window titles through System Events, that is for detecting the game.
-   The original detector also has a local-log fallback.
+   The v3 detector needs a current readable game window; it no longer uses old log titles.
 7. If it does not work, choose Open log from the menu and share only the
    last relevant lines, redacting any personal paths if you wish.
 
@@ -54,7 +54,23 @@ WHAT CHANGED
   our app's control, so its appearance cannot be guaranteed.
 - This project is independent and is not an official NVIDIA/Discord app.
 
+SESSION DETECTION V3 — DECEMBER 14, 2026
+- Checks all GeForce NOW game windows instead of selecting the first window.
+- Uses local-first title matching on both platforms. No blocking Steam lookup.
+- Preserves the observed start timestamp while matching the Discord application.
+- Briefly tolerates a missing game window, but ends the session when the lobby
+  is visible or GFN closes. Old NVIDIA log titles are not used.
+- Tray menu: Open local session history. The journal is saved locally and
+  records observed GFN window time (not Discord-verified playtime).
+- Discord Recent Activity and Orb Quest progress are NOT fixed by this update.
+  This app does not emulate local game processes or submit quest progress.
+- Existing settings, app data and the macOS reconnect/microphone fixes remain.
+
 VALIDATION
+The v3 detector has 13 passing platform-independent regression tests and both
+installer patches have been checked against the pinned upstream source.
+Native macOS and Windows gameplay validation is still pending.
+
 The reconnect and button-removal patches were tested against actual v3.3.5
 source. Thirteen unit and simulated transport tests passed, including simulated socket fallback and real worker
 subprocess lifecycle. Two Unix socket integration tests were skipped in

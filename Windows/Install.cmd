@@ -47,6 +47,7 @@ if not exist "%CPSOURCE%\src\core\presence_manager.py" goto fail
 if errorlevel 1 goto fail
 copy /Y "%CPROOT%cloud_launcher.py" "%CPSOURCE%\cloud_launcher.py" >nul || goto fail
 copy /Y "%CPROOT%game_resolver.py" "%CPSOURCE%\game_resolver.py" >nul || goto fail
+copy /Y "%CPROOT%cloud_session.py" "%CPSOURCE%\cloud_session.py" >nul || goto fail
 echo Preparing build dependencies...
 "%PYTHON%" -m venv "%CPBUILD%\venv"
 if errorlevel 1 goto fail

@@ -120,6 +120,8 @@ def patch(path):
             except Exception:
                 pass""", """            self._disconnect_cloud_rpc()""")
     source = source[:start] + chunk + source[end:]
+    source = replace_once(source, "                    self.current_game_start_time = int(time.time())",
+        "                    self.current_game_start_time = getattr(self, 'cloud_session_start_time', None) or int(time.time())")
     ast.parse(source)
     compile(source, str(path), "exec")
     path.write_text(source, encoding="utf-8")

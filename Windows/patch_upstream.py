@@ -30,6 +30,9 @@ def patch(path):
     lines = result.splitlines(keepends=True)
     lines[start.lineno-1:body[-1].end_lineno] = ["            return self.resolve_detected_game(clean)\n"]
     result = "".join(lines)
+    old = "                    self.current_game_start_time = int(time.time())"
+    assert result.count(old) == 1, "Unexpected upstream timestamp"
+    result = result.replace(old, "                    self.current_game_start_time = getattr(self, 'cloud_session_start_time', None) or int(time.time())", 1)
     # Source is compiled and checked again before building.
     ast.parse(result)
     path.write_text(result, encoding="utf-8")

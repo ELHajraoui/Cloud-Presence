@@ -32,6 +32,8 @@ git clone --depth 1 --branch v3.3.5 https://github.com/KarmaDevz/GeForce-NOW-Ric
 cd "$build/source"
 "$python" "$here/patch_upstream.py" "$PWD"
 cp "$here/cloud_launcher.py" cloud_launcher.py
+cp "$here/game_resolver.py" game_resolver.py
+cp "$here/cloud_session.py" cloud_session.py
 cp "$here/cloud_rpc.py" cloud_rpc.py
 cp "$here/gfn_isolation.py" gfn_isolation.py
 "$python" -m venv "$build/venv"

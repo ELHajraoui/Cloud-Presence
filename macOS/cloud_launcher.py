@@ -5,9 +5,12 @@ import logging
 import os
 import shutil
 import sys
+import time
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 from types import SimpleNamespace
+from game_resolver import GameResolver, match_apps, title_key
+from cloud_session import CloudSession
 
 # The helper must enter before importing Qt or acquiring the menu-bar lock.
 if len(sys.argv) == 3 and sys.argv[1] == "--rpc-worker":
@@ -57,10 +60,26 @@ def main():
             pass
         def check_quests(self):
             pass
+        def find_active_game(self):
+            title = self.cloud_session.poll()
+            self.cloud_session_start_time = self.cloud_session.started_at
+            return self.resolver.resolve(title) if title else None
+
+        def lookup_discord_game(self, title):
+            # Runs in the resolver's single background worker, never in Qt's loop.
+            cache = utils.safe_json_load(utils.DISCORD_CACHE_PATH) or {}
+            matched = match_apps(title, cache.get("apps", []))
+            if matched:
+                return matched
+            # Refresh at most once every 15 minutes; reuse the cache otherwise.
+            now = time.monotonic()
+            last = getattr(self, "_last_match_refresh", None)
+            if last is None or now - last >= 900:
+                self._last_match_refresh = now
+                return match_apps(title, self._fetch_discord_apps_cached(force_download=True))
+            return None
         def update_presence(self, game_info):
             if game_info and (not game_info.get("client_id") or str(game_info.get("name", "")).lower() in ("geforce now", "nvidia geforce now", "games")):
-                if game_info.get("name") and not game_info.get("client_id"):
-                    self._ensure_discord_match(game_info["name"])
                 game_info = None
             if game_info:
                 game_info = dict(game_info)
@@ -88,6 +107,11 @@ def main():
     manager = GameOnlyPresence("1095416975028650046", cfg.get_game_mapping(),
                                SimpleNamespace(env_cookie=None), "", texts,
                                config_manager=cfg, update_interval=10)
+    manager.resolver = GameResolver(manager.games_map,
+                                    lambda games: utils.save_json(games, config / "games_config_merged.json"),
+                                    manager.lookup_discord_game)
+    history = data / "session_history.jsonl"
+    manager.cloud_session = CloudSession(history, known=lambda title: title_key(title) in manager.resolver.index)
     # SteamScraper has no URL or cookie; return None without an account request.
     manager.scraper.get_rich_presence = lambda: (None, None)
 
@@ -124,6 +148,13 @@ def main():
     isolation.triggered.connect(launch_private_gfn)
     menu.addAction("Launch GeForce NOW normally", launch_regular_gfn)
     menu.addSeparator()
+    def open_history():
+        if not history.exists():
+            QMessageBox.information(None, "Local session history", "No completed Cloud Presence sessions recorded yet.")
+        else:
+            if not QDesktopServices.openUrl(QUrl.fromLocalFile(str(history))):
+                QMessageBox.information(None, "Local session history", str(history))
+    menu.addAction("Open local session history", open_history)
     menu.addAction("Open log", lambda: QDesktopServices.openUrl(QUrl.fromLocalFile(str(utils.LOG_FILE))))
     menu.addAction("Quit Cloud Presence", app.quit)
     tray.setContextMenu(menu)
@@ -136,16 +167,19 @@ def main():
             text = "Playing: " + str(game.get("name", "Unknown"))
         elif game:
             text = "Waiting for Discord"
+        elif manager.cloud_session.title:
+            text = "Detected: " + manager.cloud_session.title + " (matching Discord)"
         else:
             text = "Waiting for a GeForce NOW game"
         status.setText(text)
         tray.setToolTip(text)
     manager.presence_updated.connect(update_status)
+    app.aboutToQuit.connect(manager.cloud_session.finish)
     app.aboutToQuit.connect(manager.stop_monitoring)
     app.aboutToQuit.connect(lock.unlock)
     manager.start_monitoring()
     QTimer.singleShot(1000, manager.check_presence)
-    logger.info("Cloud Presence Original started; engine v3.3.5; IPC worker v2; GeForce NOW LaunchServices redirection v3 (no sandbox); promotional buttons disabled.")
+    logger.info("Cloud Presence Original started; engine v3.3.5; IPC worker v2; GeForce NOW LaunchServices redirection v3 (no sandbox); session detector v3; local session journal; promotional buttons disabled.")
     return app.exec_()
 
 if __name__ == "__main__":
