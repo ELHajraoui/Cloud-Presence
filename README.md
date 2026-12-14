@@ -13,6 +13,15 @@ Cloud Presence packages the original GeForce NOW Rich Presence v3.3.5 engine int
 
 These are **source-build installers**, not already compiled binaries. Internet access is required for the one-time build. After installation, the packaged application includes its Python runtime; no separate Python process or command-line window is needed during normal use.
 
+## December 14, 2026 — Mac session detector v3.1 hotfix
+
+Restores the upstream-compatible NVIDIA console.log title fallback after the
+user's Mac could not read GFN window titles. Broad AppleScript window matching,
+bounded log reads, process/streamer checks and rotation handling are included.
+24 simulated regression tests passed; native Mac validation is pending. Log
+fallback estimates the current title and may retain it if no session-end
+indicator is available. Windows is unchanged.
+
 ## December 14, 2026 — session detector v3 (both platforms)
 
 - Enumerates GeForce NOW-owned windows rather than stopping at the first lobby window.
@@ -116,6 +125,6 @@ Cloud Presence is an independent project, not affiliated with NVIDIA or Discord.
 - Make sure the Discord desktop app is open and activity sharing is enabled.
 - Quit older Rich Presence clients so their activity does not compete.
 - Open the Cloud Presence tray menu and choose **Open log** for diagnostics.
-- On macOS, window-title permissions may be needed; the new detector requires a readable current game window rather than reusing a stale log title.
+- On macOS, window-title permissions may be needed; the v3.1 Mac detector also supports the bounded local-log compatibility fallback.
 - For further details, see the platform-specific readmes or the [Discord activity sharing guide](https://support.discord.com/hc/en-us/articles/7931156448919-Activity-Sharing-on-Discord-FAQ).
 

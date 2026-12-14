@@ -1,6 +1,6 @@
-"""Observe actual GFN-owned windows, not synthetic game processes.
+"""Observe GFN-owned windows and local NVIDIA game logs, not synthetic processes.
 
-The local journal records observed cloud-window time, not Discord-verified playtime.
+The local journal estimates observed sessions, not Discord-verified playtime.
 No Discord credentials or quest endpoints are used.
 """
 import json
@@ -39,6 +39,7 @@ class Snapshot:
     windows: tuple = ()
     # A successful poll with zero windows is different from a failed query.
     readable: bool = True
+    log_title: str = ""
 
 
 def parse_title(raw):
@@ -122,24 +123,18 @@ def windows_snapshot():
     return Snapshot(True, tuple(found))
 
 
-# Read all windows instead of returning the first window of the first process.
-# Names are taken exclusively from the actual GFN processes.
+# Preserve upstream v3.3.5's broad AppleScript process matching. The exact-name
+# filter in detector v3 excluded some legitimate GFN window-owning helpers.
 MAC_SCRIPT = '''
 tell application "System Events"
     set titles to {}
     set gfnProcesses to every process whose name contains "GeForce"
     repeat with p in gfnProcesses
         try
-            set processName to name of p
-            if processName is in {"GeForceNOW", "GeForce NOW", "NVIDIA GeForce NOW", "GeForceNOWStreamer", "GeForce NOW Streamer"} then
-                set windowsList to every window of p
-                repeat with w in windowsList
-                    try
-                        set t to name of w
-                        if t is not missing value and t is not "" then set end of titles to t as text
-                    end try
-                end repeat
-            end if
+            set windowNames to name of every window of p
+            repeat with t in windowNames
+                if t is not missing value and t is not "" then set end of titles to t as text
+            end repeat
         end try
     end repeat
     set AppleScript's text item delimiters to linefeed
@@ -147,18 +142,137 @@ tell application "System Events"
 end tell
 '''
 
+# The two game launch markers are the same ones used by upstream v3.3.5.
+# Read a bounded tail, not the entire NVIDIA log every 10 seconds.
+GAME_MARKER = re.compile(r'"DRSAppName"\s*:\s*("(?:\\.|[^"\\])*")|Launch game\s+([^\r\n\[]+)', re.I)
+END_MARKER = re.compile(
+    r"\b(?:stream(?:ing)?|game) session (?:ended|closed|terminated|disconnected)\b",
+    re.I,
+)
+
+
+def _mac_processes():
+    import psutil
+    found = []
+    for proc in psutil.process_iter(["name", "status", "create_time"]):
+        try:
+            name = (proc.info.get("name") or "").casefold().replace(" ", "")
+            if name.startswith(("geforcenow", "nvidiageforcenow")) and proc.info.get("status") not in (
+                    psutil.STATUS_ZOMBIE, psutil.STATUS_DEAD):
+                found.append((proc.pid, name, proc.info.get("create_time") or 0))
+        except (psutil.NoSuchProcess, psutil.AccessDenied, OSError):
+            continue
+    return found
+
+
+class MacLogFallback:
+    """Best-effort local log detection, scoped to a running GFN client.
+
+    A title remains a hint, not proof of the current game or verified playtime.
+    When a dedicated streamer is observed, its exit clears old log presence.
+    """
+    def __init__(self, path, tail_bytes=1024*1024):
+        self.path = Path(path)
+        self.tail_bytes = tail_bytes
+        self.signature = None
+        self.event = None
+        self.event_id = None
+        self.blocked_id = None
+        self.saw_streamer = False
+        self.client_identity = None
+
+    def closed(self):
+        # Do not replay the same historical launch after the client exits.
+        if self.event_id is not None:
+            self.blocked_id = self.event_id
+        self.event = None
+        self.signature = None
+        self.saw_streamer = False
+        self.client_identity = None
+
+    def read(self, processes):
+        if not processes:
+            self.closed()
+            return ""
+        main = [(pid, start) for pid, name, start in processes
+                if name in ("geforcenow", "nvidiageforcenow")]
+        identity = tuple(sorted(main or [min(((pid, start) for pid, _, start in processes), key=lambda pair: pair[1])]))
+        started = min(start for _, start in identity)
+        if self.client_identity is not None and self.client_identity != identity:
+            self.closed()
+        self.client_identity = identity
+        streamer = any("streamer" in name for _, name, _ in processes)
+        streamer_ended = self.saw_streamer and not streamer
+        if streamer:
+            self.saw_streamer = True
+        try:
+            stat = self.path.stat()
+            if started and stat.st_mtime < started - 2:
+                return ""
+            sig = (stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns)
+            if sig != self.signature:
+                with self.path.open("rb") as f:
+                    f.seek(max(0, stat.st_size - self.tail_bytes))
+                    offset = f.tell()
+                    tail = f.read(self.tail_bytes)
+                # Decode using replacement for truncated/non-UTF8 records.
+                # Match on bytes to retain absolute byte positions across polls.
+                matches = []
+                decoded = tail.decode("latin-1")
+                for m in GAME_MARKER.finditer(decoded):
+                    try:
+                        raw = (m.group(1) or m.group(2)).encode("latin-1").decode("utf-8", errors="replace")
+                        name = json.loads(raw) if m.group(1) else raw.strip()
+                    except (ValueError, UnicodeError):
+                        continue
+                    parsed = parse_title(name)
+                    if parsed:
+                        matches.append((m.start(), parsed[0]))
+                matches += [(m.start(), "") for m in END_MARKER.finditer(decoded)]
+                if matches:
+                    pos, title = max(matches, key=lambda pair: pair[0])
+                    event_id = (stat.st_dev, stat.st_ino, offset + pos, title)
+                    self.event_id = event_id
+                    self.event = title if event_id != self.blocked_id else None
+                elif self.signature and (self.signature[:2] != sig[:2] or sig[2] < self.signature[2]):
+                    # Rotated/truncated log without a new launch: clear.
+                    self.event = None
+                    self.event_id = None
+                self.signature = sig
+        except OSError as exc:
+            log.debug("GFN log fallback unavailable: %s", exc)
+            return ""
+        if streamer_ended:
+            self.blocked_id = self.event_id
+            self.event = None
+            self.saw_streamer = False
+        return self.event or ""
+
+
+_MAC_LOG = MacLogFallback(Path.home() / "Library/Application Support/NVIDIA/GeForceNOW/console.log")
+
 
 def mac_snapshot():
-    if not _gfn_pids():
+    processes = _mac_processes()
+    if not processes:
+        _MAC_LOG.closed()
         return Snapshot(False)
+    windows = ()
+    readable = False
     try:
         result = subprocess.run(["/usr/bin/osascript", "-e", MAC_SCRIPT],
-                                capture_output=True, text=True, timeout=4)
-        if result.returncode:
-            return Snapshot(True, readable=False)
-        return Snapshot(True, tuple(Window(t) for t in result.stdout.splitlines() if t.strip()))
-    except (OSError, subprocess.TimeoutExpired):
-        return Snapshot(True, readable=False)
+                                capture_output=True, text=True, timeout=7)
+        if result.returncode == 0:
+            windows = tuple(Window(t) for t in result.stdout.splitlines() if t.strip())
+            readable = True
+        else:
+            log.debug("GFN AppleScript exit %s: %s", result.returncode, result.stderr.strip()[:200])
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        log.debug("GFN AppleScript unavailable: %s", exc)
+    # Consult the compatibility source whenever no game title is available.
+    # Also keep its baseline current while windows are readable.
+    fallback = _MAC_LOG.read(processes)
+    return Snapshot(True, windows, readable, fallback)
 
 
 def platform_snapshot():
@@ -184,6 +298,7 @@ class CloudSession:
         self.last_seen = None
         self.last_wall = None
         self.state = None
+        self.source = None
 
     def _state(self, state):
         if self.state != state:
@@ -194,18 +309,25 @@ class CloudSession:
         snap = self.snapshot()
         now = self.clock()
         title = select_title(snap.windows, self.title, self.known) if snap.running else None
+        source = "GeForce NOW window observation"
+        if not title and snap.running and snap.log_title:
+            title = snap.log_title
+            source = "GeForce NOW log fallback (estimated)"
         if title:
             if title_key(title) != title_key(self.title):
                 self.finish("game changed")
                 self.title = title
                 self.started_at = int(self.wall())
                 self.started_mono = now
+                self.source = source
             self.last_seen = now
             self.last_wall = int(self.wall())
-            self._state("observed game window: " + self.title)
+            if self.source != source:
+                self.source = "GeForce NOW window/log observation (estimated)"
+            self._state(("observed game window: " if source.endswith("observation") else "observed game log fallback: ") + self.title)
             return self.title
-        # No window or failed permission query: brief grace, not stale log reuse.
-        # An explicit lobby window or client exit ends the session immediately.
+        # Without a window or usable fallback, tolerate a short access interruption.
+        # An explicit lobby with no fallback, or client exit, ends the session.
         if (self.title and snap.running and (not snap.readable or not snap.windows)
                 and now - self.last_seen <= self.grace):
             self._state("temporarily unable to see active game window")
@@ -226,7 +348,7 @@ class CloudSession:
             "game": self.title, "started_at_unix": self.started_at,
             "last_observed_at_unix": self.last_wall,
             "observed_seconds": max(0, int(self.last_seen - self.started_mono)),
-            "source": "GeForce NOW window observation",
+            "source": self.source or "GeForce NOW observation",
             "end_reason": reason,
         }
         try:

@@ -179,7 +179,7 @@ def main():
     app.aboutToQuit.connect(lock.unlock)
     manager.start_monitoring()
     QTimer.singleShot(1000, manager.check_presence)
-    logger.info("Cloud Presence Original started; engine v3.3.5; IPC worker v2; GeForce NOW LaunchServices redirection v3 (no sandbox); session detector v3; local session journal; promotional buttons disabled.")
+    logger.info("Cloud Presence Original started; engine v3.3.5; IPC worker v2; GeForce NOW LaunchServices redirection v3 (no sandbox); session detector v3.1 (Mac log compatibility); local session journal; promotional buttons disabled.")
     return app.exec_()
 
 if __name__ == "__main__":
