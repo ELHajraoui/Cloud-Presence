@@ -116,6 +116,8 @@ Discord controls the final rendering of activity and may prioritize GeForce NOW'
 
 ## Attribution and license
 
+The original Cloud Presence launchers, integration code, tests and documentation are available under the [MIT License](LICENSE). Third-party material is not relicensed: the original upstream copyright, license and additional usage notice remain applicable to upstream material. The project is independently maintained and is at an early stage; public adoption is not yet established. See [CONTRIBUTING.md](CONTRIBUTING.md) for bug reports and patches.
+
 Based on [KarmaDevz/GeForce-NOW-Rich-Presence v3.3.5](https://github.com/KarmaDevz/GeForce-NOW-Rich-Presence/tree/v3.3.5). Original copyright (c) 2026 KarmaDevz; the original [license and usage notice](UPSTREAM-LICENSE.txt) are preserved. The installers retrieve the pinned upstream release, remove promotional buttons, and package its engine using [PyInstaller](https://pyinstaller.org/en/stable/operating-mode.html).
 
 Cloud Presence is an independent project, not affiliated with NVIDIA or Discord. The app must remain running in the tray to publish live activity. Local builds are not vendor-signed releases.
