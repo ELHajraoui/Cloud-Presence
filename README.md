@@ -4,6 +4,14 @@ Game-only Discord Rich Presence for GeForce NOW on macOS and Windows, with one-t
 
 Cloud Presence packages the original GeForce NOW Rich Presence v3.3.5 engine into a normal desktop tray application. It tracks the game you actually stream and publishes its name, artwork and elapsed time through Discord RPC, without the two promotional links.
 
+## Companion utility: CloudBoost
+
+[CloudBoost 1.0](CloudBoost/README.md) is a native Intel macOS network diagnostic and gaming-mode companion for GeForce NOW. It monitors gateway and internet responsiveness, Wi-Fi link metrics and interface throughput; optional, reversible AWDL and sync-app controls require user opt-in. It is a source-build project, not a notarized macOS binary; macOS compilation and live performance validation are still pending.
+
+- [Source and installation guide](CloudBoost/README.md)
+- [CloudBoost-1.0-Intel-Mac.zip](downloads/CloudBoost-1.0-Intel-Mac.zip)
+- [Validation notes](CloudBoost/VALIDATION.md)
+
 ## Downloads
 
 | Edition | Installer archive | Build requirements | Status |

@@ -1,2 +1,3 @@
 6dc0506c202f2b62b9d599abf9005d4198c6173ecb6e632176ba8cfdcdde50f7  CloudPresenceMac-Original.zip
 bc9eafcf9ea0b724869e98a38a71a16dc475138c91758bf3fb213d01fa50acb7  CloudPresenceWindows.zip
+1fe31ced62719610f2d6f0d78cce98afff1ecdf24cab715e381fd23623037681  CloudBoost-1.0-Intel-Mac.zip

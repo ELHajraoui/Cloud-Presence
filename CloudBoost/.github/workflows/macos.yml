@@ -1,0 +1,23 @@
+name: Build Intel macOS app
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'Sources/**'
+      - 'build.sh'
+      - '.github/workflows/macos.yml'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15-intel
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash build.sh
+      - run: |
+          file dist/CloudBoost.app/Contents/MacOS/CloudBoost
+          /usr/bin/ditto -c -k --keepParent dist/CloudBoost.app CloudBoost-Intel.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CloudBoost-Intel
+          path: CloudBoost-Intel.zip

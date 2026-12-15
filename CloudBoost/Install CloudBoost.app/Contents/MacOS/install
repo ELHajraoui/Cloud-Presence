@@ -1,0 +1,33 @@
+#!/bin/bash
+set -eu
+PATH=/usr/bin:/bin:/usr/sbin:/sbin
+resources="$(cd "$(dirname "$0")/../Resources" && pwd)"
+dialog() {
+  /usr/bin/osascript -e 'on run argv' -e 'display dialog (item 1 of argv) with title "CloudBoost Installer" buttons {"OK"} default button 1' -e 'end run' "$1" >/dev/null
+}
+if ! /usr/bin/xcode-select -p >/dev/null 2>&1; then
+  dialog "CloudBoost requires Apple's free Command Line Tools for a one-time native compilation. Click OK to request installation, then reopen this installer when Apple's installation finishes."
+  /usr/bin/xcode-select --install || :
+  exit 0
+fi
+dest="$HOME/Applications/CloudBoost.app"
+mkdir -p "$HOME/Applications"
+if /usr/bin/pgrep -x CloudBoost >/dev/null 2>&1; then
+  dialog "Quit the existing CloudBoost from its menu first (to restore gaming changes), then reopen this installer."
+  exit 1
+fi
+if [[ -e "$dest" ]]; then
+  dialog "An existing CloudBoost is installed in your personal Applications folder. Move it aside before installing this copy. No existing files were changed."
+  exit 1
+fi
+tmp="$(/usr/bin/mktemp -d "${TMPDIR:-/tmp}/cloudboost.XXXXXX")"
+trap 'rm -rf "$tmp"' EXIT
+if ! /bin/bash "$resources/build.sh" "$tmp" >"$tmp/build.log" 2>&1; then
+  mkdir -p "$HOME/Library/Logs"
+  /bin/cp "$tmp/build.log" "$HOME/Library/Logs/CloudBoost-build.log"
+  dialog "Compilation did not finish. See ~/Library/Logs/CloudBoost-build.log for the error. Make sure Apple's Command Line Tools are installed."
+  exit 1
+fi
+/usr/bin/ditto "$tmp/CloudBoost.app" "$dest"
+dialog "CloudBoost is installed in your personal Applications folder. Click OK to start it; look for CB in the menu bar."
+/usr/bin/open "$dest"
