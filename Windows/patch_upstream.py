@@ -59,6 +59,20 @@ def patch(path):
             import asyncio
             import win32pipe
             import pywintypes
+            import struct
+            class WindowsPresence(Presence):
+                async def handshake(self):
+                    await self.create_reader_writer(r"\\.\pipe\discord-ipc-" + str(self.pipe))
+                    self.send_data(0, {"v": 1, "client_id": self.client_id})
+                    async def ready():
+                        header = await self.sock_reader.readexactly(8)
+                        opcode, size = struct.unpack("<II", header)
+                        if size > 1048576:
+                            raise RuntimeError("Oversized Discord handshake")
+                        payload = json.loads(await self.sock_reader.readexactly(size))
+                        if opcode != 1 or payload.get("evt") != "READY":
+                            raise RuntimeError(f"Discord handshake rejected: {payload}")
+                    await asyncio.wait_for(ready(), timeout=2)
             errors = []
             for pipe in range(10):
                 path = r"\\.\pipe\discord-ipc-" + str(pipe)
@@ -70,7 +84,7 @@ def patch(path):
                 candidate = None
                 loop = asyncio.new_event_loop()
                 try:
-                    candidate = Presence(client_id, pipe=pipe, loop=loop, connection_timeout=2, response_timeout=2)
+                    candidate = WindowsPresence(client_id, pipe=pipe, loop=loop, connection_timeout=2, response_timeout=2)
                     candidate.connect()
                     self.rpc = candidate
                     self._connected_client_id = client_id
